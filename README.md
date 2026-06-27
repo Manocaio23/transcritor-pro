@@ -1,36 +1,71 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Transcritor Pro
 
-## Getting Started
+Transcreva vídeos (upload ou link do YouTube) em texto organizado e exportável em `.txt`. 100% local e gratuito — sem login, sem pagamento, sem APIs pagas.
 
-First, run the development server:
+## Stack
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- **Next.js** (App Router, TypeScript) — frontend + API routes
+- **yt-dlp** — download de áudio do YouTube
+- **ffmpeg / ffprobe** — extração, conversão e divisão de áudio
+- **faster-whisper** (Python, local) — transcrição de áudio para texto
+- **Ollama** (local) — limpeza e organização do texto transcrito
+
+## Pré-requisitos
+
+Instale os binários do sistema (Windows, via [winget](https://learn.microsoft.com/windows/package-manager/winget/)):
+
+```powershell
+winget install --id=Gyan.FFmpeg -e
+winget install --id=yt-dlp.yt-dlp -e
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Instale o [Python 3.9+](https://www.python.org/) e o `faster-whisper`:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```powershell
+pip install faster-whisper
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Instale o [Ollama](https://ollama.com/download) e baixe um modelo:
 
-## Learn More
+```powershell
+ollama pull llama3.2
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Configuração
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Copie `.env.example` para `.env.local` e ajuste se necessário (os valores padrão já funcionam sem nenhuma chave de API):
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```powershell
+cp .env.example .env.local
+```
 
-## Deploy on Vercel
+## Rodando o projeto
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```powershell
+npm install
+npm run dev
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Abra [http://localhost:3000](http://localhost:3000).
+
+## Funcionalidades
+
+- Upload de vídeo (`.mp4`, `.mov`, `.mkv`, `.avi`, `.webm`, `.mpeg`, `.3gp`) até 500MB
+- Transcrição via link do YouTube
+- Vídeos longos são divididos automaticamente em partes (`CHUNK_DURATION_SECONDS`, padrão 15 min) e transcritos em ordem, sem limite de duração
+- Limpeza automática de filler words e organização em parágrafos via Ollama
+- Botões de copiar e baixar `.txt`
+- Arquivos temporários são sempre apagados após o processamento (sucesso ou erro)
+
+## Estrutura
+
+```
+app/api/transcribe/upload/route.ts    — endpoint de upload de arquivo
+app/api/transcribe/youtube/route.ts   — endpoint de link do YouTube
+lib/ytdlp.ts                          — download de áudio do YouTube
+lib/ffmpeg.ts                         — extração, duração e divisão em partes
+lib/chunked-transcribe.ts             — orquestração de transcrição em partes
+lib/local-transcribe.ts               — spawn do script Python (faster-whisper)
+lib/local-llm.ts                      — integração com Ollama
+scripts/transcribe.py                 — script de transcrição local
+```
